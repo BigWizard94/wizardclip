@@ -37,6 +37,12 @@ that unsigned build is not published.
 **F-Droid:** submission is in progress. WizardClip is not listed on
 F-Droid yet.
 
+## Screenshots
+
+| History | Snippets | Devices | Settings |
+| --- | --- | --- | --- |
+| ![History](fastlane/metadata/android/en-US/images/phoneScreenshots/1.png) | ![Snippets](fastlane/metadata/android/en-US/images/phoneScreenshots/2.png) | ![Devices](fastlane/metadata/android/en-US/images/phoneScreenshots/3.png) | ![Settings](fastlane/metadata/android/en-US/images/phoneScreenshots/4.png) |
+
 ## What's new in 1.1.0
 
 - Android cloud backup is disabled (`allowBackup="false"`), so Auto

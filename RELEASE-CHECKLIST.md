@@ -73,18 +73,18 @@ never presented as a stable release. Uses only the built-in
       exists and is backed up. Until then, GitHub APKs are honestly
       labeled debug-signed.
 - [ ] F-Droid submission (in progress, not listed yet): fastlane text
-      metadata + icon are in the repo and the `v1.1.0` tag exists.
-      Still needed: real phone screenshots (below), then a merge
+      metadata, icon, and real phone screenshots are in the repo and
+      the `v1.1.0` tag exists. Still needed: a merge
       request to gitlab.com/fdroid/fdroiddata adding
       `metadata/info.bigwizardmedia.wizardclip.yml`. Verify F-Droid's
       builders support compileSdk 36 / AGP 9.1.1 / Gradle 9.3.1
       during submission. Google Play ($25 developer fee) remains a
       separate later decision.
-- [ ] Screenshots for store listings: real phone screenshots of
-      History, Snippets, and Settings with example data (no real
-      clips), saved to
+- [x] Screenshots for store listings: real phone screenshots of
+      History, Snippets, Devices, and Settings with example data (no
+      real clips), saved to
       `fastlane/metadata/android/en-US/images/phoneScreenshots/`
-      as `1.png`, `2.png`, ... Do not use marketing slides.
+      as `1.png`–`4.png` (Dec 29, 2026).
 - [ ] Device test of v1.1.0 on a real phone: paste/copy, search/pin,
       snippet edit, Share-to-WizardClip, sensitive-clip countdown /
       expiry, sensitive copy not appearing in keyboard clipboard

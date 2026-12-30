@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Fix: the Settings footer now shows the real app version
+  (`BuildConfig.VERSION_NAME`) instead of a hardcoded "1.0.1".
+- Docs: added real device screenshots (History, Snippets, Devices,
+  Settings) to the README and the F-Droid fastlane metadata.
+
 ## 1.1.0
 
 - Privacy: Android cloud backup is now disabled, so Auto Backup can
