@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -59,12 +60,21 @@ class WizardClipViewModel(application: Application) : AndroidViewModel(applicati
 
     init {
         seedExamplesIfFirstRun()
+        // Expiry scheduler: only ticks while a sensitive clip exists (for
+        // the countdown UI and timely deletion). With no sensitive clips
+        // this coroutine parks on the flow instead of polling every
+        // second for the ViewModel's whole life.
         viewModelScope.launch {
-            while (true) {
-                val current = System.currentTimeMillis()
-                _now.value = current
-                clipDao.deleteExpired(current)
-                delay(1_000)
+            allClips.collectLatest { clips ->
+                while (true) {
+                    val current = System.currentTimeMillis()
+                    _now.value = current
+                    clipDao.deleteExpired(current)
+                    val nextExpiry = clips.mapNotNull { it.expiresAt }
+                        .filter { it > current }
+                        .minOrNull() ?: break
+                    delay(minOf(1_000L, nextExpiry - current).coerceAtLeast(1L))
+                }
             }
         }
     }
@@ -128,6 +138,9 @@ class WizardClipViewModel(application: Application) : AndroidViewModel(applicati
     private suspend fun insertClip(text: String, source: String) {
         val nowMs = System.currentTimeMillis()
         val kind = SensitiveClipDetector.detect(text)
+        // Re-saving the same text bumps it to the top instead of piling
+        // up duplicates (pinned copies are left alone).
+        clipDao.deleteUnpinnedByText(text)
         clipDao.insert(
             ClipEntity(
                 text = text,
@@ -138,6 +151,7 @@ class WizardClipViewModel(application: Application) : AndroidViewModel(applicati
                 source = source,
             )
         )
+        clipDao.pruneHistory(HISTORY_CAP)
     }
 
     fun togglePin(clip: ClipEntity) {
@@ -229,5 +243,10 @@ class WizardClipViewModel(application: Application) : AndroidViewModel(applicati
             }
             settings.setSeedDone()
         }
+    }
+
+    companion object {
+        /** Newest unpinned, non-sensitive clips kept; older ones prune. */
+        const val HISTORY_CAP = 500
     }
 }

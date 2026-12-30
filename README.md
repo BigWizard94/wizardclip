@@ -27,7 +27,10 @@ tags.
 - Clipboard history: add a clip by typing, with **Paste from Clipboard**,
   copy any clip back with one tap, delete clips, and clear history
   (snippets survive).
-- Search (full-text) and filters: All / Pinned / Snippets.
+- Instant substring search and filters: All / Pinned / Snippets.
+  History keeps the newest 500 unpinned clips (pinned clips and
+  snippets are never pruned); re-saving the same text bumps it to
+  the top instead of duplicating it.
 - Pin and unpin clips.
 - Snippets: reusable templates with a title and text — create, edit,
   delete, and copy with one tap.
