@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.1
 
 - Fix: the Settings footer now shows the real app version
   (`BuildConfig.VERSION_NAME`) instead of a hardcoded "1.0.1".

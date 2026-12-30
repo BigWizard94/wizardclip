@@ -1,0 +1,1 @@
+Settings now shows the real app version instead of a hardcoded one. Store listing screenshots added.

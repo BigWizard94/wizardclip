@@ -6,14 +6,14 @@ WizardClip keeps a searchable history of your clips, pinned clips, and
 reusable snippets — locally, on your device, with no account, no ads,
 no tracking, and no analytics.
 
-Current version: **1.1.0** (versionCode 3).
+Current version: **1.1.1** (versionCode 4).
 
 ## Download
 
 ### Stable release
 
-- Release page: https://github.com/BigWizard94/wizardclip/releases/tag/v1.1.0
-- Direct APK download: https://github.com/BigWizard94/wizardclip/releases/download/v1.1.0/WizardClip-1.1.0-debug.apk
+- Release page: https://github.com/BigWizard94/wizardclip/releases/tag/v1.1.1
+- Direct APK download: https://github.com/BigWizard94/wizardclip/releases/download/v1.1.1/WizardClip-1.1.1-debug.apk
 
 ### Rolling latest build
 
