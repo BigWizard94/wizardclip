@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.0
+
+- Privacy: Android cloud backup is now disabled, so Auto Backup can
+  no longer upload the clip database to Google Drive.
+- Privacy: copying a sensitive clip on Android 13+ flags it sensitive
+  to the system, hiding it from the clipboard preview and keyboard
+  clipboard history.
+- History is bounded to the newest 500 unpinned clips (pinned clips
+  and snippets are never pruned), and re-saving the same text bumps
+  it to the top instead of creating duplicates.
+- Sensitive-clip expiry no longer polls every second; it only ticks
+  while a sensitive clip exists.
+- Release builds are now R8-minified with resource shrinking.
+- Docs: search is described accurately as instant substring search.
+
 ## 1.0.1
 
 - Fixed the History composer button layout: "Paste from Clipboard",

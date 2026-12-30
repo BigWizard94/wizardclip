@@ -12,8 +12,8 @@ android {
         applicationId = "info.bigwizardmedia.wizardclip"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
@@ -22,7 +22,14 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 minification + resource shrinking: strips the unused
+            // bulk of material-icons-extended (only ~15 icons are used).
+            // No signing config here on purpose: the release keystore is
+            // kept outside the repo (see RELEASE-CHECKLIST.md). F-Droid
+            // builds and signs from source; GitHub/Play builds sign with
+            // the maintainer keystore at release time.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
