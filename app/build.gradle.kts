@@ -44,6 +44,9 @@ android {
 
     buildFeatures {
         compose = true
+        // Settings footer reads BuildConfig.VERSION_NAME so the
+        // displayed version can never go stale again.
+        buildConfig = true
     }
 }
 

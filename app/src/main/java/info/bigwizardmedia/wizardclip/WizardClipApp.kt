@@ -739,7 +739,7 @@ private fun SettingsScreen(viewModel: WizardClipViewModel) {
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "WizardClip 1.0.1 · Bigwizard Media · Open source (MIT)",
+                    "WizardClip ${BuildConfig.VERSION_NAME} · Bigwizard Media · Open source (MIT)",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
