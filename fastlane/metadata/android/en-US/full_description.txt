@@ -1,0 +1,37 @@
+WizardClip is a privacy-first clipboard manager that declares ZERO
+permissions — no internet permission, nothing. It physically cannot
+send your data anywhere. No account, no ads, no tracking, no
+analytics. Your clips stay on your phone.
+
+Your phone's clipboard sees everything you copy — passwords,
+addresses, private messages. WizardClip keeps that history useful
+without handing it to a server:
+
+• Clipboard history: add clips by typing or with Paste from
+  Clipboard, copy any clip back with one tap, delete clips, clear
+  history (snippets survive)
+• Instant substring search and filters: All / Pinned / Snippets
+• Pin important clips; history keeps the newest 500 unpinned clips
+• Snippets: reusable templates with a title and text — create, edit,
+  delete, copy with one tap
+• Sensitive-clip protection: OTP codes, password-like strings, and
+  Luhn-valid card numbers are flagged, masked in the list, shown
+  with a countdown, and auto-deleted after 5 minutes. Copying one
+  back flags it sensitive to Android (13+) so it stays out of the
+  clipboard preview and keyboard clipboard history
+• Cloud backup is disabled, so your clip database is never uploaded
+  by Android Auto Backup
+• Share text to WizardClip from any app to save it as a clip
+• Pause capture anytime in Settings
+• Purple/teal Material 3 design, light and dark themes
+
+The honest Android limitation: since Android 10, apps can only read
+the clipboard while in the foreground. WizardClip never reads the
+clipboard in the background, never polls it, and has no
+accessibility service. Capture is foreground-only by design.
+
+Sync is planned for a later update — end-to-end encrypted, LAN /
+peer-to-peer and self-hosted relay free forever. Paying would only
+ever pay for hosting, never for privacy.
+
+Free and open source (MIT), by Bigwizard Media.

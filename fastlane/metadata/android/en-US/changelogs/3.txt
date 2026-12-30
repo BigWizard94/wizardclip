@@ -1,0 +1,1 @@
+Privacy fixes: cloud backup disabled so your clip database is never uploaded, and copying a sensitive clip now flags it sensitive to Android. History is capped at the newest 500 unpinned clips, duplicates bump to the top, and sensitive-clip expiry no longer polls every second. Smaller, R8-minified release build.
