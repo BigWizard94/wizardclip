@@ -6,21 +6,53 @@ WizardClip keeps a searchable history of your clips, pinned clips, and
 reusable snippets — locally, on your device, with no account, no ads,
 no tracking, and no analytics.
 
-## Latest build
+Current version: **1.1.0** (versionCode 3).
 
-Debug-signed preview build, updated automatically after every
-successful push to `main` as one rolling prerelease (not a stable
-release). This is the fastest way to get the newest APK without
-waiting for anyone to relay it.
+## Download
+
+### Stable release
+
+- Release page: https://github.com/BigWizard94/wizardclip/releases/tag/v1.1.0
+- Direct APK download: https://github.com/BigWizard94/wizardclip/releases/download/v1.1.0/WizardClip-1.1.0-debug.apk
+
+### Rolling latest build
+
+The rolling `latest` prerelease is deleted and recreated after every
+successful push to `main`, so its date, notes, tag, and assets always
+match the newest commit. It is a debug-signed preview, not a stable
+release.
 
 - Release page: https://github.com/BigWizard94/wizardclip/releases/tag/latest
 - Direct APK download: https://github.com/BigWizard94/wizardclip/releases/download/latest/WizardClip-debug.apk
 
 Install: download the APK, allow install from unknown sources /
-sideloading when Android asks, then open the APK to install. The
-checksum file `WizardClip-debug.apk.sha256` is attached to the same
-prerelease. Versioned stable releases, if any, will be separate `v*`
-tags.
+sideloading when Android asks, then open the APK to install. Each
+release includes a `.sha256` checksum file beside the APK.
+
+**Signing note:** GitHub APKs are currently debug-signed, not
+release-signed. The published debug APK is about 17.7 MB; CI also
+verifies an R8-minified unsigned release build of about 1.3 MB, but
+that unsigned build is not published.
+
+**F-Droid:** submission is in progress. WizardClip is not listed on
+F-Droid yet.
+
+## What's new in 1.1.0
+
+- Android cloud backup is disabled (`allowBackup="false"`), so Auto
+  Backup cannot upload the clip database to Google Drive and
+  `adb backup` cannot extract it.
+- Copying a sensitive clip on Android 13+ flags it sensitive to the
+  system, hiding it from the clipboard preview and keyboard clipboard
+  history.
+- Sensitive-clip expiry no longer polls every second; it only ticks
+  while a sensitive clip exists.
+- History is bounded to the newest 500 unpinned clips, with dedupe
+  when the same text is saved again.
+- Release builds are R8-minified with resource shrinking.
+- Search is described accurately as instant substring search.
+
+See `CHANGELOG.md` for the full history.
 
 ## Features (v1, local-only)
 
@@ -38,6 +70,7 @@ tags.
   Luhn-valid card-like numbers are flagged while you type, masked in
   the list, shown with a countdown, and auto-deleted after 5 minutes
   (expired clips are also removed on launch and while the app is open).
+  Copying one back on Android 13+ flags it sensitive to the system.
 - Share-intent receiver: share text to WizardClip from another app
   (`ACTION_SEND`, `text/plain`) and it is saved as a clip.
 - Settings: pause capture, clear history, and the privacy / limitation notes.
@@ -63,12 +96,18 @@ in-app, in Settings and on the History screen.
 
 - **Local-only in v1.** Clips and snippets live in a Room database on
   this device. Nothing is sent anywhere.
-- **No network permission.** The manifest declares no permissions at
-  all. The local-only claim is true in the manifest, not just in docs.
+- **Zero Android permissions.** The manifest declares no permissions
+  at all — including no network permission. The local-only claim is
+  true in the manifest, not just in docs.
+- **Cloud backup disabled.** `allowBackup="false"` keeps the clip
+  database out of Google Drive Auto Backup and `adb backup`.
 - **No third-party SDKs** beyond AndroidX / Room / Compose / Material 3.
   No analytics or crash-reporting SDKs.
 - **No account, no login.**
-- Sensitive clips are masked and auto-deleted after 5 minutes.
+- Sensitive clips are masked, auto-deleted after 5 minutes, and
+  flagged sensitive when copied back on Android 13+.
+
+See `PRIVACY.md` for the full privacy policy.
 
 Sync roadmap (not in v1): local-first, zero-knowledge end-to-end
 encryption (the server only ever sees ciphertext), LAN / peer-to-peer
@@ -97,9 +136,13 @@ Run the unit tests (sensitive-clip detector):
 ./gradlew testDebugUnitTest
 ```
 
-GitHub Actions builds the debug APK on every push to `main` and
-uploads it as a workflow artifact. Debug signing only — there is no
-release keystore in this repository.
+GitHub Actions runs the unit tests, builds the debug APK, and verifies
+the R8-minified unsigned release build on every push to `main`. After
+a green push to `main`, it deletes and recreates the rolling `latest`
+prerelease with fresh notes and assets. Pushing a version tag (`v*`)
+runs the stable-release workflow, which publishes a stable GitHub
+Release with notes generated from `CHANGELOG.md`. Debug signing only —
+there is no release keystore in this repository.
 
 ## Project
 

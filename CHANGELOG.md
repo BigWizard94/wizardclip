@@ -29,7 +29,7 @@
 - Clipboard history: add a clip by typing, Paste from Clipboard, copy
   any clip back with one tap, delete clips, and clear history
   (snippets survive).
-- Search (full-text) and filters: All / Pinned / Snippets. Pin and
+- Instant substring search and filters: All / Pinned / Snippets. Pin and
   unpin clips.
 - Snippets: reusable templates with a title and text — create, edit,
   delete, and copy with one tap.

@@ -17,8 +17,9 @@ updated before that version is released.
 
 - No ads, no tracking, and no analytics.
 - No third-party SDKs beyond AndroidX / Room / Compose / Material 3.
-- The app declares no network permission in its manifest, so it
-  cannot send data over the network in v1.
+- The app declares zero Android permissions in its manifest —
+  including no network permission — so it cannot send data over the
+  network in v1.
 
 ## Sensitive clips
 
