@@ -6,10 +6,16 @@ on:
   pull_request:
     branches: [main]
 
-# Needed so the publish step can create/update the rolling `latest`
+# Needed so the publish step can delete/recreate the rolling `latest`
 # prerelease with the built-in GITHUB_TOKEN. No other token is used.
 permissions:
   contents: write
+
+# Serialize runs for a ref so two pushes cannot race while the rolling
+# release and its `latest` tag are being recreated.
+concurrency:
+  group: wizardclip-build-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -53,13 +59,13 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
-      # Rolling prerelease: one `latest` prerelease, updated after every
-      # successful push to main, so the newest APK is always downloadable
-      # from a stable URL. Never a stable release, never release-signed.
-      # Runs only on push to main (not pull_request) and only if the
-      # test and build steps above succeeded. Uses only the built-in
-      # GITHUB_TOKEN; no other token or secret is used here.
-      - name: Publish rolling latest prerelease
+      # Rolling prerelease: after every successful push to main, delete
+      # the old `latest` release AND its tag, then recreate both at the
+      # new commit. Recreating (instead of editing in place) keeps the
+      # release date, notes, tag target, and assets fresh and orderly.
+      # This step runs only after tests/builds above have succeeded,
+      # only on push to main, and uses only the built-in GITHUB_TOKEN.
+      - name: Recreate rolling latest prerelease
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -70,23 +76,60 @@ jobs:
           SHA256=$(cut -d' ' -f1 WizardClip-debug.apk.sha256)
           VERSION_NAME=$(grep -E 'versionName' app/build.gradle.kts | sed -E 's/.*versionName = "([^"]+)".*/\1/')
           VERSION_CODE=$(grep -E 'versionCode' app/build.gradle.kts | sed -E 's/.*versionCode = ([0-9]+).*/\1/')
+          BUILD_DATE=$(date -u '+%Y-%m-%d %H:%M UTC')
+          SHORT_SHA=$(printf '%s' "$GITHUB_SHA" | cut -c1-7)
           cat > LATEST-NOTES.md <<EOF
-          Debug-signed preview build - NOT a stable release.
+          # Latest debug build
 
-          WizardClip $VERSION_NAME (versionCode $VERSION_CODE), commit $GITHUB_SHA.
-          Local-only v1: clips stay on the device, no account, no ads, no tracking, no network permission. Sync is not in this build yet; it is coming in a later update.
+          > Debug-signed preview build — **not a stable release**. For a versioned release, use the newest \`v*\` release.
 
-          SHA-256 (WizardClip-debug.apk):
-          $SHA256
+          | Field | Value |
+          | --- | --- |
+          | Version | WizardClip $VERSION_NAME (versionCode $VERSION_CODE) |
+          | Commit | \`$GITHUB_SHA\` |
+          | Built | $BUILD_DATE |
+          | Signing | Debug-signed, not release-signed |
 
-          Install: download WizardClip-debug.apk, allow install from unknown sources / sideloading when Android asks, then open the APK to install. This build is debug-signed, not release-signed.
+          ## About this build
+
+          Local-only v1: clips stay on the device, with no account, no ads, no tracking, and zero Android permissions (including no network permission). Sync is not in this build yet; it is planned for a later update.
+
+          ## Install
+
+          1. Download \`WizardClip-debug.apk\` from the assets below.
+          2. Allow installs from your browser or file manager when Android asks.
+          3. Open the APK and install it.
+
+          ## Verify the download
+
+          SHA-256 (\`WizardClip-debug.apk\`):
+
+          \`$SHA256\`
+
+          The same checksum is attached as \`WizardClip-debug.apk.sha256\`.
+
+          ## Release process
+
+          This rolling \`latest\` prerelease is deleted and recreated after every successful push to \`main\`, so its date, notes, tag, and assets always match the newest commit. Stable releases are separate versioned \`v*\` tags with their own notes.
 
           Source and details: https://github.com/BigWizard94/wizardclip#readme
-          This rolling prerelease is updated automatically after every successful push to main. Versioned stable releases, if any, will be separate v* tags.
           EOF
+
+          # Delete the old release and tag only now that the new build
+          # is known-good. --cleanup-tag removes the `latest` tag with
+          # the release; the API fallback covers a leftover tag with no
+          # release attached.
           if gh release view latest >/dev/null 2>&1; then
-            gh release edit latest --prerelease --title "Latest debug build" --notes-file LATEST-NOTES.md
-            gh release upload latest WizardClip-debug.apk WizardClip-debug.apk.sha256 --clobber
-          else
-            gh release create latest WizardClip-debug.apk WizardClip-debug.apk.sha256 --prerelease --title "Latest debug build" --notes-file LATEST-NOTES.md
+            gh release delete latest --yes --cleanup-tag
           fi
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/latest" >/dev/null 2>&1 || true
+
+          gh release create latest \
+            WizardClip-debug.apk WizardClip-debug.apk.sha256 \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "Latest debug build ($SHORT_SHA)" \
+            --notes-file LATEST-NOTES.md
+
+          gh release view latest \
+            --json tagName,name,isPrerelease,createdAt,publishedAt,targetCommitish,url,assets

@@ -1,0 +1,160 @@
+name: Publish stable release
+
+# Every versioned tag gets a proper stable GitHub Release with fresh,
+# orderly notes generated from CHANGELOG.md. The workflow can also be
+# run manually for an existing tag (for example, to attach the APK to
+# a release that was created before this workflow existed).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing version tag to publish (for example v1.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wizardclip-stable-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - name: Check out the release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK platform 36
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          echo "Using SDK at $SDK"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Verify tag matches app version
+        run: |
+          set -euo pipefail
+          VERSION_NAME=$(grep -E 'versionName' app/build.gradle.kts | sed -E 's/.*versionName = "([^"]+)".*/\1/')
+          if [ "$RELEASE_TAG" != "v$VERSION_NAME" ]; then
+            echo "Tag $RELEASE_TAG does not match versionName $VERSION_NAME" >&2
+            exit 1
+          fi
+          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --stacktrace
+
+      # Verifies the R8-minified release build compiles and shrinks.
+      # Unsigned (no keystore in CI) — not published anywhere.
+      - name: Build release APK (R8 check, unsigned)
+        run: ./gradlew assembleRelease --stacktrace
+
+      - name: Prepare release assets and notes
+        run: |
+          set -euo pipefail
+          APK="WizardClip-$VERSION_NAME-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$APK"
+          sha256sum "$APK" > "$APK.sha256"
+          SHA256=$(cut -d' ' -f1 "$APK.sha256")
+          VERSION_CODE=$(grep -E 'versionCode' app/build.gradle.kts | sed -E 's/.*versionCode = ([0-9]+).*/\1/')
+          COMMIT_SHA=$(git rev-parse HEAD)
+
+          # Pull this version's section out of CHANGELOG.md.
+          awk -v ver="$VERSION_NAME" '
+            $0 == "## " ver { capture=1; next }
+            capture && /^## / { exit }
+            capture { print }
+          ' CHANGELOG.md > RELEASE-CHANGELOG.md
+          if [ ! -s RELEASE-CHANGELOG.md ]; then
+            echo "No CHANGELOG.md section found for $VERSION_NAME" >&2
+            exit 1
+          fi
+
+          {
+            echo "# WizardClip $VERSION_NAME"
+            echo
+            echo "WizardClip is a privacy-focused, local-only clipboard manager for Android by Bigwizard Media. It keeps clipboard history, pinned clips, and reusable snippets on your device — with no account, no ads, no tracking, and no analytics."
+            echo
+            echo "## What's new in $VERSION_NAME"
+            cat RELEASE-CHANGELOG.md
+            echo
+            echo "## Privacy facts"
+            echo
+            echo "- The app declares **zero Android permissions**, including no network permission."
+            echo "- Android cloud backup is disabled (\`allowBackup=\"false\"\`)."
+            echo "- Clips and snippets stay in a local Room database."
+            echo "- Sensitive clips are masked and auto-deleted after 5 minutes."
+            echo "- Sync is not included in this version."
+            echo
+            echo "## Install"
+            echo
+            echo "1. Download \`$APK\` from the assets below."
+            echo "2. Allow installs from your browser or file manager when Android asks."
+            echo "3. Open the APK and install it."
+            echo
+            echo "**Signing note:** this GitHub APK is debug-signed, not release-signed."
+            echo
+            echo "## Verify the download"
+            echo
+            echo "SHA-256 (\`$APK\`):"
+            echo
+            echo "\`$SHA256\`"
+            echo
+            echo "The same checksum is attached as \`$APK.sha256\`."
+            echo
+            echo "## Build"
+            echo
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Version | $VERSION_NAME (versionCode $VERSION_CODE) |"
+            echo "| Tag | \`$RELEASE_TAG\` |"
+            echo "| Commit | \`$COMMIT_SHA\` |"
+            echo
+            echo "## Source"
+            echo
+            echo "- Repository: https://github.com/BigWizard94/wizardclip"
+            echo "- Changelog: https://github.com/BigWizard94/wizardclip/blob/$RELEASE_TAG/CHANGELOG.md"
+            echo "- Privacy policy: https://github.com/BigWizard94/wizardclip/blob/$RELEASE_TAG/PRIVACY.md"
+          } > RELEASE-NOTES.md
+          ls -lh "$APK" "$APK.sha256" app/build/outputs/apk/release/app-release-unsigned.apk
+
+      - name: Create or update stable release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          APK="WizardClip-$VERSION_NAME-debug.apk"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release edit "$RELEASE_TAG" \
+              --title "WizardClip $VERSION_NAME" \
+              --notes-file RELEASE-NOTES.md \
+              --prerelease=false \
+              --latest
+            gh release upload "$RELEASE_TAG" "$APK" "$APK.sha256" --clobber
+          else
+            gh release create "$RELEASE_TAG" "$APK" "$APK.sha256" \
+              --title "WizardClip $VERSION_NAME" \
+              --notes-file RELEASE-NOTES.md \
+              --verify-tag \
+              --latest
+          fi
+          gh release view "$RELEASE_TAG" \
+            --json tagName,name,isPrerelease,createdAt,publishedAt,url,assets
