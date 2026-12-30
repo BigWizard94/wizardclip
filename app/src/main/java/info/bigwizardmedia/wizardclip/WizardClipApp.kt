@@ -1,8 +1,11 @@
 package info.bigwizardmedia.wizardclip
 
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.Build
+import android.os.PersistableBundle
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -295,7 +298,7 @@ private fun HistoryScreen(viewModel: WizardClipViewModel) {
                         revealed = revealed[clip.id] == true,
                         onToggleReveal = { revealed[clip.id] = !(revealed[clip.id] == true) },
                         onCopy = {
-                            copyToClipboard(context, clip.text)
+                            copyToClipboard(context, clip.text, sensitive = clip.isSensitive)
                             viewModel.showMessage("Copied to clipboard")
                         },
                         onTogglePin = { viewModel.togglePin(clip) },
@@ -788,9 +791,17 @@ private fun EmptyText(text: String) {
     )
 }
 
-private fun copyToClipboard(context: Context, text: String) {
+private fun copyToClipboard(context: Context, text: String, sensitive: Boolean = false) {
     val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    manager.setPrimaryClip(ClipData.newPlainText("WizardClip", text))
+    val clip = ClipData.newPlainText("WizardClip", text)
+    if (sensitive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        // Hide the content from the system clipboard preview and keyboard
+        // clipboard history (e.g. Gboard) on Android 13+.
+        clip.description.extras = PersistableBundle().apply {
+            putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+        }
+    }
+    manager.setPrimaryClip(clip)
 }
 
 private fun readClipboardText(context: Context): String? {

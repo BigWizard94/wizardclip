@@ -8,6 +8,9 @@ updated before that version is released.
 
 - Clips and snippets are stored in a Room database on this device
   only. Nothing is sent anywhere.
+- Android cloud backup is disabled (`allowBackup="false"`), so the
+  database is not uploaded to Google Drive by Auto Backup and cannot
+  be extracted with `adb backup`.
 - There is no account, no login, and no server in v1.
 
 ## What is not collected
@@ -22,6 +25,9 @@ updated before that version is released.
 Sensitive clips — OTP codes, password-like text, and card numbers —
 are masked in the list and auto-deleted 5 minutes after saving.
 Expired clips are also removed on launch and while the app is open.
+When you copy a sensitive clip back to the system clipboard on
+Android 13+, WizardClip flags it sensitive so it is hidden from the
+system clipboard preview and keyboard clipboard history.
 
 ## Clipboard capture limits (Android)
 
